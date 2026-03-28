@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX CURRENCY RANK · 通貨強弱ランキング</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#05070d;--bg2:#0a0e1a;--bg3:#0f1422;
+--border:rgba(255,255,255,0.06);--border-hi:rgba(255,255,255,0.13);
+--green:#00f5a0;--blue:#00c8ff;--red:#ff3b5c;--gold:#ffc94d;--purple:#b57aff;
+--text:#e8edf5;--muted:#4a5568;--mono:'Space Mono',monospace;--disp:'Syne',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;
+background-image:linear-gradient(rgba(255,194,0,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,194,0,.015) 1px,transparent 1px);
+background-size:48px 48px;pointer-events:none;z-index:0;}
+.orb1{position:fixed;top:-180px;left:-180px;width:500px;height:500px;background:radial-gradient(circle,rgba(255,194,0,.06) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.orb2{position:fixed;bottom:-150px;right:-100px;width:420px;height:420px;background:radial-gradient(circle,rgba(0,200,255,.05) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.scanline{position:fixed;top:0;left:0;right:0;height:2px;background:linear-gradient(transparent,rgba(255,194,0,.06),transparent);animation:scan 6s linear infinite;pointer-events:none;z-index:1;}
+@keyframes scan{from{transform:translateY(-2px)}to{transform:translateY(100vh)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* HEADER */
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;
+padding:16px 24px;border-bottom:1px solid var(--border);background:rgba(5,7,13,.92);backdrop-filter:blur(24px);}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:38px;height:38px;border-radius:9px;
+background:linear-gradient(135deg,#ffc94d,#ff9500);
+display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 20px rgba(255,194,0,.35);}
+.logo-name{font-family:var(--disp);font-weight:800;font-size:18px;letter-spacing:-.5px;}
+.logo-name em{color:var(--gold);font-style:normal;}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:1px;}
+.hdr-r{display:flex;align-items:center;gap:14px;}
+.live-badge{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:100px;
+background:rgba(255,194,0,.08);border:1px solid rgba(255,194,0,.2);font-size:10px;letter-spacing:2px;color:var(--gold);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 5px var(--gold);animation:pulse 1.5s ease-in-out infinite;}
+#clock{font-size:11px;color:var(--muted);}
+
+/* API設定バナー */
+.api-banner{position:relative;z-index:10;background:rgba(255,194,0,.05);border-bottom:1px solid rgba(255,194,0,.15);
+padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.api-banner-label{font-size:9px;letter-spacing:2px;color:var(--gold);}
+#api-key-input{background:var(--bg3);border:1px solid rgba(255,194,0,.25);border-radius:5px;
+color:var(--text);padding:6px 12px;font-family:var(--mono);font-size:10px;width:280px;outline:none;}
+#api-key-input:focus{border-color:var(--gold);}
+#api-key-input::placeholder{color:var(--muted);}
+.api-help{font-size:9px;color:var(--muted);}
+.api-help a{color:var(--gold);text-decoration:none;}
+.api-help a:hover{text-decoration:underline;}
+
+/* CONTROLS */
+.controls{position:relative;z-index:10;display:flex;align-items:center;gap:10px;
+padding:9px 24px;background:var(--bg2);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.ctrl-label{font-size:9px;letter-spacing:2px;color:var(--muted);}
+select{background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);
+padding:6px 10px;font-family:var(--mono);font-size:10px;cursor:pointer;outline:none;}
+select:focus{border-color:var(--gold);}
+.btn{padding:7px 16px;border:none;border-radius:5px;font-family:var(--mono);font-size:10px;
+letter-spacing:1px;cursor:pointer;transition:all .2s;}
+.btn-primary{background:linear-gradient(135deg,var(--gold),#ff9500);color:#000;font-weight:700;}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(255,194,0,.3);}
+.btn-demo{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);}
+.btn-demo:hover{border-color:var(--border-hi);color:var(--text);}
+#last-update{font-size:9px;color:var(--muted);margin-left:auto;}
+
+/* MAIN */
+main{position:relative;z-index:5;padding:20px 24px 80px;
+display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:1300px;margin:0 auto;}
+
+/* SUMMARY */
+.summary-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:11px;
+padding:16px 18px;position:relative;overflow:hidden;transition:border-color .3s;}
+.sum-card:hover{border-color:var(--border-hi);}
+.sum-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.c-green::before{background:var(--green);}
+.c-gold::before{background:var(--gold);}
+.c-red::before{background:var(--red);}
+.c-blue::before{background:var(--blue);}
+.sum-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:6px;}
+.sum-val{font-family:var(--disp);font-size:28px;font-weight:800;line-height:1;}
+.c-green .sum-val{color:var(--green);}
+.c-gold .sum-val{color:var(--gold);}
+.c-red .sum-val{color:var(--red);}
+.c-blue .sum-val{color:var(--blue);}
+.sum-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* PANEL */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);}
+.panel-title{font-family:var(--disp);font-size:12px;font-weight:700;letter-spacing:.5px;display:flex;align-items:center;gap:8px;}
+.panel-title::before{content:'';display:inline-block;width:5px;height:5px;background:var(--gold);border-radius:50%;box-shadow:0 0 7px var(--gold);}
+.panel-body{padding:14px;}
+
+/* 通貨強弱バー */
+.ccy-list{display:flex;flex-direction:column;gap:8px;}
+.ccy-row{display:grid;grid-template-columns:40px 1fr 60px 70px;
+align-items:center;gap:12px;padding:11px 14px;background:var(--bg3);
+border:1px solid transparent;border-radius:9px;transition:all .2s;animation:fadeUp .35s ease both;cursor:default;}
+.ccy-row:hover{border-color:var(--border-hi);transform:translateX(2px);}
+.ccy-flag{font-size:20px;text-align:center;}
+.ccy-bar-wrap{display:flex;flex-direction:column;gap:4px;}
+.ccy-name{font-family:var(--disp);font-weight:700;font-size:13px;}
+.ccy-full{font-size:8px;color:var(--muted);}
+.bar-bg{height:4px;background:rgba(255,255,255,.05);border-radius:2px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1);}
+.ccy-score{font-size:15px;font-weight:700;text-align:right;}
+.ccy-chg{font-size:11px;font-weight:700;text-align:right;}
+.chg-up{color:var(--green);}
+.chg-dn{color:var(--red);}
+
+/* ペアランキング */
+.pair-list{display:flex;flex-direction:column;gap:6px;}
+.pair-row{display:flex;align-items:center;gap:10px;padding:9px 12px;
+background:var(--bg3);border-radius:8px;border:1px solid transparent;
+transition:all .2s;animation:fadeUp .35s ease both;}
+.pair-row:hover{border-color:var(--border-hi);}
+.pair-num{font-size:10px;color:var(--muted);width:16px;text-align:center;}
+.pair-sym{font-family:var(--disp);font-weight:700;font-size:13px;flex:1;}
+.pair-score-bar{flex:2;}
+.pair-score{font-size:12px;font-weight:700;text-align:right;min-width:36px;}
+.pair-pill{font-size:8px;padding:2px 7px;border-radius:100px;font-weight:700;letter-spacing:.5px;}
+.pill-long{background:rgba(0,245,160,.1);color:var(--green);border:1px solid rgba(0,245,160,.2);}
+.pill-short{background:rgba(255,59,92,.1);color:var(--red);border:1px solid rgba(255,59,92,.2);}
+.pill-watch{background:rgba(255,201,77,.08);color:var(--gold);border:1px solid rgba(255,201,77,.15);}
+
+/* METHOD BOX */
+.method-box{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.method-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;}
+.method-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px;}
+.method-row:last-child{border:none;}
+.method-key{color:var(--muted);}
+.method-val{color:var(--gold);font-weight:700;}
+
+/* DISCLAIMER */
+.disclaimer{position:relative;z-index:5;max-width:1300px;margin:0 auto;padding:0 24px 90px;}
+.dis-box{background:rgba(26,10,13,.8);border:1px solid rgba(255,59,92,.15);border-radius:9px;
+padding:12px 18px;display:flex;align-items:flex-start;gap:10px;}
+.dis-text{font-size:9px;color:var(--muted);line-height:1.7;}
+
+/* STATUSBAR */
+.statusbar{position:fixed;bottom:0;left:0;right:0;z-index:100;display:flex;align-items:center;gap:16px;
+padding:8px 24px;background:rgba(5,7,13,.95);border-top:1px solid var(--border);
+backdrop-filter:blur(20px);font-size:9px;letter-spacing:1.5px;color:var(--muted);}
+.sb-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:pulse 2s ease-in-out infinite;}
+#status{color:var(--text);}
+.sb-spacer{flex:1;}
+
+@media(max-width:800px){
+main{grid-template-columns:1fr;padding:14px 14px 80px;}
+.summary-row{grid-template-columns:repeat(2,1fr);}
+header,.controls,.api-banner{padding:12px 14px;}
+}
+</style>
+</head>
+<body>
+<div class="orb1"></div><div class="orb2"></div><div class="scanline"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">₣</div>
+    <div>
+      <div class="logo-name">FX<em>RANK</em></div>
+      <div class="logo-sub">CURRENCY STRENGTH · REALTIME RANKING</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- API設定バナー -->
+<div class="api-banner">
+  <span class="api-banner-label">API KEY</span>
+  <input type="text" id="api-key-input" placeholder="Twelve Data APIキーを入力してください..." />
+  <span class="api-help">
+    無料取得: <a href="https://twelvedata.com/account/new-plan" target="_blank">twelvedata.com</a>
+    （登録不要プランあり・800回/日）
+  </span>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <span class="ctrl-label">表示通貨</span>
+  <select id="sel-base">
+    <option value="USD">USD建て</option>
+    <option value="JPY" selected>JPY建て</option>
+  </select>
+  <button class="btn btn-primary" onclick="fetchData()">⟳ 更新</button>
+  <button class="btn btn-demo" onclick="loadDemo()">デモ表示</button>
+  <span id="last-update">--</span>
+</div>
+
+<!-- MAIN -->
+<main>
+  <!-- サマリー -->
+  <div class="summary-row">
+    <div class="sum-card c-green">
+      <div class="sum-lbl">最強通貨</div>
+      <div class="sum-val" id="top-ccy">-</div>
+      <div class="sum-sub" id="top-score">スコア算出中</div>
+    </div>
+    <div class="sum-card c-red">
+      <div class="sum-lbl">最弱通貨</div>
+      <div class="sum-val" id="bot-ccy">-</div>
+      <div class="sum-sub" id="bot-score">スコア算出中</div>
+    </div>
+    <div class="sum-card c-gold">
+      <div class="sum-lbl">注目ロングペア</div>
+      <div class="sum-val" id="top-pair" style="font-size:18px;margin-top:4px">-</div>
+      <div class="sum-sub">強通貨 / 弱通貨の組み合わせ</div>
+    </div>
+    <div class="sum-card c-blue">
+      <div class="sum-lbl">注目ショートペア</div>
+      <div class="sum-val" id="bot-pair" style="font-size:18px;margin-top:4px">-</div>
+      <div class="sum-sub">弱通貨 / 強通貨の組み合わせ</div>
+    </div>
+  </div>
+
+  <!-- 通貨強弱パネル -->
+  <div class="panel" style="grid-column:1">
+    <div class="panel-hdr">
+      <div class="panel-title">通貨強弱ランキング（8通貨）</div>
+      <span style="font-size:9px;color:var(--muted);letter-spacing:1px">スコア高=強い通貨</span>
+    </div>
+    <div class="panel-body">
+      <div class="ccy-list" id="ccy-list">
+        <div style="text-align:center;padding:40px;color:var(--muted);font-size:11px">
+          APIキーを入力して「更新」を押すか、「デモ表示」でお試しください
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- サイドバー -->
+  <div class="sidebar">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">スコア算出方法</div></div>
+      <div class="panel-body">
+        <div class="method-box">
+          <div class="method-lbl">SCORE COMPONENTS</div>
+          <div class="method-row"><span class="method-key">対主要通貨の強さ</span><span class="method-val">60%</span></div>
+          <div class="method-row"><span class="method-key">方向の一致度</span><span class="method-val">25%</span></div>
+          <div class="method-row"><span class="method-key">モメンタム</span><span class="method-val">15%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">注目ペア TOP5（ロング）</div></div>
+      <div class="panel-body">
+        <div class="pair-list" id="long-list">
+          <div style="color:var(--muted);font-size:9px;text-align:center;padding:16px">データ待機中</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">注目ペア TOP5（ショート）</div></div>
+      <div class="panel-body">
+        <div class="pair-list" id="short-list">
+          <div style="color:var(--muted);font-size:9px;text-align:center;padding:16px">データ待機中</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">
+  <div class="dis-box">
+    <span style="color:var(--red);font-size:14px;flex-shrink:0">⚠</span>
+    <p class="dis-text"><b>【免責事項】</b>本ツールは情報提供を目的としたものであり、投資助言・投資勧誘ではありません。表示されるスコア・シグナルは参考値であり、将来の価格・収益を保証するものではありません。投資判断はご自身の責任において行ってください。外国為替取引は元本割れのリスクを伴います。</p>
+  </div>
+</div>
+
+<!-- STATUSBAR -->
+<div class="statusbar">
+  <div class="sb-dot"></div>
+  <span id="status">起動中...</span>
+  <div class="sb-spacer"></div>
+  <span>Data: Twelve Data API</span>
+  <span>FX RANK v1.0</span>
+</div>
+
+<script>
+var CCY = [
+  {sym:'USD', flag:'🇺🇸', name:'米ドル'},
+  {sym:'EUR', flag:'🇪🇺', name:'ユーロ'},
+  {sym:'GBP', flag:'🇬🇧', name:'英ポンド'},
+  {sym:'JPY', flag:'🇯🇵', name:'日本円'},
+  {sym:'CHF', flag:'🇨🇭', name:'スイスフラン'},
+  {sym:'AUD', flag:'🇦🇺', name:'豪ドル'},
+  {sym:'NZD', flag:'🇳🇿', name:'NZドル'},
+  {sym:'CAD', flag:'🇨🇦', name:'カナダドル'}
+];
+
+// 主要28ペア
+var PAIRS = [
+  'EUR/USD','GBP/USD','AUD/USD','NZD/USD','USD/CHF','USD/JPY','USD/CAD',
+  'EUR/GBP','EUR/JPY','EUR/CHF','EUR/AUD','EUR/NZD','EUR/CAD',
+  'GBP/JPY','GBP/CHF','GBP/AUD','GBP/NZD','GBP/CAD',
+  'AUD/JPY','AUD/CHF','AUD/NZD','AUD/CAD',
+  'NZD/JPY','NZD/CHF','NZD/CAD',
+  'CAD/JPY','CAD/CHF','CHF/JPY'
+];
+
+var PALETTE = ['#00f5a0','#ffc94d','#00c8ff','#b57aff','#ff6b6b','#ff9f43','#1dd1a1','#54a0ff'];
+
+setInterval(function(){
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('ja-JP',{hour12:false});
+},1000);
+
+function getApiKey(){
+  var k = document.getElementById('api-key-input').value.trim();
+  // localStorageに保存
+  if(k) localStorage.setItem('fxrank_apikey', k);
+  return k || localStorage.getItem('fxrank_apikey') || '';
+}
+
+// 起動時にキーを復元
+window.onload = function(){
+  var saved = localStorage.getItem('fxrank_apikey');
+  if(saved) document.getElementById('api-key-input').value = saved;
+};
+
+function fetchData(){
+  var key = getApiKey();
+  if(!key){
+    setStatus('❌ APIキーを入力してください');
+    document.getElementById('api-key-input').style.borderColor = 'var(--red)';
+    return;
+  }
+  document.getElementById('api-key-input').style.borderColor = 'rgba(255,194,0,.25)';
+  setStatus('データ取得中...');
+
+  // Twelve Data: 複数ペアを一括取得
+  var symbols = PAIRS.join(',');
+  var url = 'https://api.twelvedata.com/quote?symbol=' + encodeURIComponent(symbols)
+    + '&apikey=' + key;
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', url, true);
+  xhr.onreadystatechange = function(){
+    if(xhr.readyState !== 4) return;
+    if(xhr.status >= 200 && xhr.status < 300){
+      try{
+        var data = JSON.parse(xhr.responseText);
+        // エラーチェック
+        if(data.code && data.code !== 200){
+          setStatus('❌ APIエラー: ' + (data.message || 'キーを確認してください'));
+          return;
+        }
+        processData(data);
+        document.getElementById('last-update').textContent = '最終更新: ' + new Date().toLocaleTimeString('ja-JP',{hour12:false});
+        setStatus('✅ データ取得完了');
+      } catch(e){ setStatus('❌ データ解析エラー: ' + e.message); }
+    } else {
+      setStatus('❌ 通信エラー（' + xhr.status + '）APIキーを確認してください');
+    }
+  };
+  xhr.onerror = function(){ setStatus('❌ ネットワークエラー'); };
+  xhr.send();
+}
+
+function processData(data){
+  // 各通貨のスコアを計算
+  var scores = {};
+  CCY.forEach(function(c){ scores[c.sym] = {sum:0, cnt:0, wins:0}; });
+
+  PAIRS.forEach(function(pair){
+    var key = pair.replace('/','');
+    var d = data[pair] || data[key];
+    if(!d || !d.percent_change) return;
+
+    var chg = parseFloat(d.percent_change);
+    var parts = pair.split('/');
+    var base = parts[0], quote = parts[1];
+
+    if(!scores[base] || !scores[quote]) return;
+
+    // ベース通貨のスコアに加算
+    scores[base].sum += chg;
+    scores[base].cnt++;
+    if(chg > 0) scores[base].wins++;
+
+    // クォート通貨には逆の影響
+    scores[quote].sum -= chg;
+    scores[quote].cnt++;
+    if(chg < 0) scores[quote].wins++;
+  });
+
+  // 最終スコア計算（平均変化率）
+  var results = CCY.map(function(c){
+    var s = scores[c.sym];
+    var avg = s.cnt > 0 ? s.sum / s.cnt : 0;
+    var winRate = s.cnt > 0 ? s.wins / s.cnt : 0.5;
+    var score = avg * 0.6 + winRate * 40 * 0.4;
+    return {sym:c.sym, flag:c.flag, name:c.name, avg:avg, score:score, raw:s};
+  });
+
+  render(results);
+}
+
+function render(results){
+  // スコアで降順ソート
+  results.sort(function(a,b){ return b.score - a.score; });
+
+  var maxScore = Math.max.apply(null, results.map(function(r){ return Math.abs(r.score); })) || 1;
+
+  // サマリー更新
+  var top = results[0], bot = results[results.length-1];
+  document.getElementById('top-ccy').textContent = top.flag + ' ' + top.sym;
+  document.getElementById('top-score').textContent = 'スコア: ' + top.score.toFixed(2);
+  document.getElementById('bot-ccy').textContent = bot.flag + ' ' + bot.sym;
+  document.getElementById('bot-score').textContent = 'スコア: ' + bot.score.toFixed(2);
+
+  // 注目ペア
+  document.getElementById('top-pair').textContent = top.sym + '/' + bot.sym;
+  document.getElementById('bot-pair').textContent = bot.sym + '/' + top.sym;
+
+  // 通貨強弱リスト
+  var ccyHtml = '';
+  results.forEach(function(r, i){
+    var isPos = r.score >= 0;
+    var clr = isPos ? 'var(--green)' : 'var(--red)';
+    var barW = Math.min(Math.abs(r.score) / maxScore * 100, 100);
+    var chgStr = (r.avg >= 0 ? '+' : '') + r.avg.toFixed(3) + '%';
+    var chgCls = r.avg >= 0 ? 'chg-up' : 'chg-dn';
+
+    ccyHtml += '<div class="ccy-row" style="animation-delay:' + i*0.06 + 's">'
+      + '<div class="ccy-flag">' + r.flag + '</div>'
+      + '<div class="ccy-bar-wrap">'
+      + '<div style="display:flex;align-items:baseline;gap:8px">'
+      + '<span class="ccy-name">' + r.sym + '</span>'
+      + '<span class="ccy-full">' + r.name + '</span>'
+      + '</div>'
+      + '<div class="bar-bg"><div class="bar-fill" style="width:' + barW + '%;background:' + clr + '"></div></div>'
+      + '</div>'
+      + '<div class="ccy-score" style="color:' + clr + '">' + r.score.toFixed(1) + '</div>'
+      + '<div class="ccy-chg ' + chgCls + '">' + chgStr + '</div>'
+      + '</div>';
+  });
+  document.getElementById('ccy-list').innerHTML = ccyHtml;
+
+  // ロング・ショートペアリスト生成
+  var longPairs = [], shortPairs = [];
+  var top3 = results.slice(0,3), bot3 = results.slice(-3).reverse();
+
+  top3.forEach(function(strong){
+    bot3.forEach(function(weak){
+      if(strong.sym === weak.sym) return;
+      var diff = strong.score - weak.score;
+      longPairs.push({sym: strong.sym+'/'+weak.sym, diff: diff, dir:'long'});
+      shortPairs.push({sym: weak.sym+'/'+strong.sym, diff: diff, dir:'short'});
+    });
+  });
+
+  longPairs.sort(function(a,b){ return b.diff - a.diff; });
+  shortPairs.sort(function(a,b){ return b.diff - a.diff; });
+
+  var maxDiff = longPairs[0] ? longPairs[0].diff : 1;
+
+  function pairHtml(list, isLong){
+    var h = '';
+    list.slice(0,5).forEach(function(p,i){
+      var w = Math.min(p.diff / maxDiff * 100, 100);
+      var clr = isLong ? 'var(--green)' : 'var(--red)';
+      var pillCls = isLong ? 'pill-long' : 'pill-short';
+      var pillTxt = isLong ? 'LONG' : 'SHORT';
+      var sc = p.diff.toFixed(1);
+      h += '<div class="pair-row" style="animation-delay:' + i*0.06 + 's">'
+        + '<div class="pair-num">' + (i+1) + '</div>'
+        + '<div class="pair-sym">' + p.sym + '</div>'
+        + '<div class="pair-score-bar"><div class="bar-bg"><div class="bar-fill" style="width:' + w + '%;background:' + clr + '"></div></div></div>'
+        + '<span class="pair-pill ' + pillCls + '">' + pillTxt + '</span>'
+        + '</div>';
+    });
+    return h;
+  }
+
+  document.getElementById('long-list').innerHTML = pairHtml(longPairs, true);
+  document.getElementById('short-list').innerHTML = pairHtml(shortPairs, false);
+}
+
+function loadDemo(){
+  setStatus('デモモード（参考データ表示中）');
+  var demo = [
+    {sym:'USD',flag:'🇺🇸',name:'米ドル',avg:-0.12,score:-0.8},
+    {sym:'EUR',flag:'🇪🇺',name:'ユーロ',avg:0.31,score:2.1},
+    {sym:'GBP',flag:'🇬🇧',name:'英ポンド',avg:0.44,score:3.2},
+    {sym:'JPY',flag:'🇯🇵',name:'日本円',avg:-0.38,score:-2.6},
+    {sym:'CHF',flag:'🇨🇭',name:'スイスフラン',avg:0.18,score:1.2},
+    {sym:'AUD',flag:'🇦🇺',name:'豪ドル',avg:0.09,score:0.6},
+    {sym:'NZD',flag:'🇳🇿',name:'NZドル',avg:-0.05,score:-0.3},
+    {sym:'CAD',flag:'🇨🇦',name:'カナダドル',avg:-0.21,score:-1.5}
+  ];
+  render(demo);
+  document.getElementById('last-update').textContent = 'デモ: ' + new Date().toLocaleTimeString('ja-JP',{hour12:false});
+}
+
+function setStatus(msg){ document.getElementById('status').textContent = msg; }
+
+// 自動更新（5分ごと）
+setInterval(function(){
+  if(getApiKey()) fetchData();
+}, 5 * 60 * 1000);
+
+setStatus('APIキーを入力して「更新」を押してください');
+</script>
+</body>
+</html>
